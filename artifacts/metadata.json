@@ -1,0 +1,140 @@
+{
+  "model_version": "capstone-oloughlin-1",
+  "selected_candidate": "logistic_C1.0",
+  "features": [
+    "temperature_c",
+    "vibration_mm_s",
+    "pressure_kpa",
+    "hours_since_service",
+    "load_percent",
+    "machine_type"
+  ],
+  "target": "needs_service",
+  "positive_class": 1,
+  "class_meanings": {
+    "0": "routine",
+    "1": "needs service"
+  },
+  "threshold": 0.5,
+  "seed": 81,
+  "selection_metric": "mean training CV ROC-AUC",
+  "split": "stratified 75% training / 25% final test",
+  "dataset_sha256": "3743b8103ec702b1c96093264ed1dbab158458749e8152baa701caf4cb9b9ad2",
+  "dataset_filename": "capstone_default.csv",
+  "training_summary": {
+    "rows": 900,
+    "positive_rate": 0.18333333333333332,
+    "missing": {
+      "temperature_c": 25,
+      "vibration_mm_s": 28,
+      "pressure_kpa": 25,
+      "hours_since_service": 33,
+      "load_percent": 19,
+      "machine_type": 30
+    },
+    "numeric": {
+      "temperature_c": {
+        "count": 875.0,
+        "mean": 64.915,
+        "std": 11.959,
+        "min": 30.37,
+        "25%": 56.81,
+        "50%": 64.56,
+        "75%": 72.87,
+        "max": 97.96
+      },
+      "vibration_mm_s": {
+        "count": 872.0,
+        "mean": 2.691,
+        "std": 1.964,
+        "min": 0.067,
+        "25%": 1.164,
+        "50%": 2.273,
+        "75%": 3.708,
+        "max": 14.795
+      },
+      "pressure_kpa": {
+        "count": 875.0,
+        "mean": 277.614,
+        "std": 47.331,
+        "min": 141.06,
+        "25%": 245.785,
+        "50%": 277.97,
+        "75%": 308.56,
+        "max": 489.29
+      },
+      "hours_since_service": {
+        "count": 867.0,
+        "mean": 1317.195,
+        "std": 758.211,
+        "min": 4.5,
+        "25%": 651.05,
+        "50%": 1345.9,
+        "75%": 1968.7,
+        "max": 2594.5
+      },
+      "load_percent": {
+        "count": 881.0,
+        "mean": 59.291,
+        "std": 23.117,
+        "min": 20.14,
+        "25%": 39.16,
+        "50%": 58.67,
+        "75%": 79.91,
+        "max": 99.97
+      }
+    },
+    "temperature_histogram": {
+      "counts": [
+        9,
+        57,
+        135,
+        222,
+        218,
+        157,
+        55,
+        22
+      ],
+      "edges": [
+        30.37,
+        38.82,
+        47.27,
+        55.72,
+        64.16,
+        72.61,
+        81.06,
+        89.51,
+        97.96
+      ]
+    },
+    "population": "Training partition of a fictional equipment simulation"
+  },
+  "final_test": {
+    "n": 300,
+    "positive_cases": 55,
+    "threshold": 0.5,
+    "roc_auc": 0.7979962894248608,
+    "accuracy": 0.84,
+    "precision": 0.64,
+    "recall": 0.2909090909090909,
+    "f1": 0.4,
+    "log_loss": 0.3843235357950854,
+    "confusion_matrix": [
+      [
+        236,
+        9
+      ],
+      [
+        39,
+        16
+      ]
+    ]
+  },
+  "versions": {
+    "python": "3.12.12",
+    "sklearn": "1.8.0",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "joblib": "1.5.3"
+  }
+}
