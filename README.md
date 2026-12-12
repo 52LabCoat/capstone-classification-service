@@ -5,8 +5,8 @@ A classification system that reads six measurements from a fictional machine and
 - Author: Peter O'Loughlin
 - GitHub repository: https://github.com/52LabCoat/capstone-classification-service
 - Deployed URL: http://100.53.182.132 (use `http://`, not `https://`)
-- Deployment: releases 1 and 2 were deployed on 11 December 2026 through GitHub Actions (commits `ab96405` and `c25c48b`). The AWS lab is torn down after the video is recorded.
-- Teardown status: [update after teardown]
+- Deployment: releases 1, 2 and 3 were deployed through GitHub Actions (commits `ab96405` and `c25c48b` on 11 December 2026, and `b38103c` on 12 December 2026).
+- Teardown status: torn down on 12 December 2026 after the video was recorded. The EC2 instance, EBS volume, ECR repository and S3 bucket were deleted (see `reports/teardown_evidence.txt`). The public URL is now offline.
 - Model version: `capstone-oloughlin-1`
 
 ## Dataset
