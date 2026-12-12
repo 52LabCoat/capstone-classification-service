@@ -1,30 +1,88 @@
-# Capstone student workspace
+# Equipment service classifier (AIML1013 capstone)
 
-Copy this folder to your working location. The included data/capstone_default.csv is the assessed default. Open Capstone_Student_Workbook.ipynb and implement its exercise functions using the completed demonstration and mini-text as references. The starter intentionally requires your own modeling and service implementation.
+A classification system that reads six measurements from a fictional machine and returns the probability that the machine needs service. It is trained and tested locally, served by a small web API with a data-connected dashboard, and deployed to AWS by a GitHub Actions pipeline. All data are a fictional simulation. Nothing here supports a real maintenance or safety decision.
 
-Train in existing Colab or VS Code. Check imports first and install only missing/incompatible dependencies. The supplied requirements.txt pins the worked reference environment. Record the exact versions that created your own model and use those consistently in training, CI and the Docker image. Match the Python minor version as well.
+- Author: Peter O'Loughlin
+- GitHub repository: https://github.com/52LabCoat/capstone-classification-service
+- Deployed URL: http://100.53.182.132 (use `http://`, not `https://`)
+- Deployment: releases 1 and 2 were deployed on 11 December 2026 through GitHub Actions (commits `ab96405` and `c25c48b`). The AWS lab is torn down after the video is recorded.
+- Teardown status: [update after teardown]
+- Model version: `capstone-oloughlin-1`
 
-From the completed project folder:
+## Dataset
+
+`data/capstone_default.csv` is the course-supplied simulation: 1,200 rows, 5 numeric measurements, `machine_type`, an identifier `record_id` (not a predictor) and the target `needs_service` (1 = needs service, 0 = routine). It contains no real people, organizations or machines. SHA-256: `3743b8103ec702b1c96093264ed1dbab158458749e8152baa701caf4cb9b9ad2`. Some predictor values are missing on purpose (36 per predictor).
+
+## Setup and commands
+
+Tested with Python 3.12.12 (the Docker image also uses Python 3.12). Run these from this folder in a terminal (Git Bash on Windows):
 
 ```bash
-python -m src.train
-python run_checks.py
+python -m venv .venv
+source .venv/Scripts/activate        # macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+
+python -m src.train                  # trains and saves artifacts/model.joblib and artifacts/metadata.json
+python run_checks.py                 # runs all automated tests (15 should pass)
+python app.py                        # starts the service at http://127.0.0.1:8000
 ```
 
-In a notebook, use the active interpreter:
+To open the notebook, open `analysis.ipynb` in VS Code and choose the `.venv` in this folder as the kernel, then use Run All.
 
-```python
-import subprocess, sys
-subprocess.run([sys.executable, '-m', 'src.train'], check=True)
-subprocess.run([sys.executable, 'run_checks.py'], check=True)
+Only load a model file you created yourself: loading `joblib` files can run code.
+
+## API routes
+
+| Route | Purpose |
+|---|---|
+| `GET /health` | status and model version |
+| `GET /model-info` | features, threshold, class meanings, metrics |
+| `POST /predict` | probability that a machine needs service |
+| `GET /dashboard` | HTML page with training statistics, a chart and saved final-test scores |
+| `GET /release` | the Git commit the running service was built from |
+
+Example request (`example_request.json`):
+
+```json
+{"temperature_c": 70.0, "vibration_mm_s": 3.0, "pressure_kpa": 270.0,
+ "hours_since_service": 1000.0, "load_percent": 60.0, "machine_type": "pump"}
 ```
 
-Use TestClient for application checks. For local HTTP testing, `python app.py` starts the service on port 8000; open http://127.0.0.1:8000/docs or /dashboard from the same computer. The service binds to 0.0.0.0 for container compatibility. Local execution does not satisfy the required AWS deployment.
+```bash
+curl -X POST http://100.53.182.132/predict -H "Content-Type: application/json" -d @example_request.json
+```
 
-Generate expected_prediction.json by making a direct prediction with your trusted fitted pipeline for example_request.json. Adapt the request fields and smoke.py together if you use another dataset. Keep artifacts/model.joblib and artifacts/metadata.json in the release. The app.py wrapper calls your src.service.create_app and adds /release.
+Response: `{"prediction":0,"probability_needs_service":0.1178...,"model_version":"capstone-oloughlin-1"}`.
 
-Read deployment/Cloud_Deployment_Guide.md in the course package. It supplies the complete GitHub Actions, Docker, ECR, S3 and EC2 procedure. Commit your project to GitHub with .github/workflows/deploy.yml at its root. Use browser commits if local Git is unavailable. Run setup in AWS CloudShell, configure the six actual repository variables and execute the workflow. Do not commit access keys. The hosted runner builds/runs Docker, so a local Docker installation is unnecessary.
+Missing-value policy: a field may be `null` (the saved pipeline fills it), but it may not be left out. Numbers must be finite and inside the documented ranges, `machine_type` must be `compressor`, `fan` or `pump`, and extra fields are rejected with HTTP 422.
 
-Preserve actual AWS GET /health, GET /release, GET /dashboard and POST /predict evidence, a rejected request, hosted logs, a failed-check example and successful update. Record the final video before teardown. Delete the lab's EC2/EBS, ECR and S3 resources and save the cleanup report. Check AWS eligibility/credits beforehand; deleting resources does not erase accrued usage charges.
+## Where the evidence is
 
-Replace this scaffold README with your exact working setup/training/test/deployment commands, problem/data decisions, feature schema, repository URL, deployed URL, commit, model version, evidence index and limitations. Include an executed notebook, source, required data/artifact, test and cloud evidence, and the walkthrough MP4 or VIDEO_LINK.txt in the final ZIP. State when the deployment ran and whether it has been torn down. Do not include virtual environments or credentials.
+| Rubric criterion | Evidence |
+|---|---|
+| Problem framing and provenance | `analysis.ipynb` section 1; `reports/Decision_Report.md` sections 1-2 |
+| Data validation and EDA | `analysis.ipynb` sections 2-3; `reports/data_audit.json`, `reports/training_eda.png`, `reports/training_rows.csv` |
+| Leakage-safe modeling and evaluation | `analysis.ipynb` sections 4-5; `reports/cv_results.csv`, `reports/final_confusion_matrix.png`, `reports/train_ids.csv`, `reports/test_ids.csv`; `reports/Decision_Report.md` sections 3-5 |
+| Modular training and inference | `src/` (config, entities, components, pipelines, train, service); `artifacts/model.joblib`, `artifacts/metadata.json`; `tests/test_pipeline.py` (reload test) |
+| Cloud API and dashboard | `reports/aws_public_checks_release1.txt` (public GET, POST and a rejected request); `reports/dashboard.html`; `analysis.ipynb` section 6 |
+| Executed tests and AWS CI/CD | `reports/local_checks.txt`; `.github/workflows/deploy.yml`; `reports/Evidence_Status.md`; `reports/aws_release2_identity.txt` (changed release identity); screenshots in `reports/screenshots/`; teardown record in `reports/teardown_evidence.txt` |
+| Monitoring and maintenance | `analysis.ipynb` section 8; `reports/monitoring_results.csv`, `reports/monitoring_shift.png`; `reports/Decision_Report.md` section 9 |
+| Video and reproducibility | `Capstone_Walkthrough.mp4` (or `VIDEO_LINK.txt`); this README; `reports/execution_status.json` |
+
+## Project layout
+
+- `src/config.py` settings, `src/entities.py` release record, `src/components.py` reusable steps, `src/pipelines.py` training and prediction orchestration, `src/train.py` training entry point, `src/service.py` web service (never trains).
+- `app.py` runs the service and adds `/release`; `smoke.py` checks a running service; `deploy.py` deploys to EC2.
+- `Dockerfile`, `.dockerignore`, `.github/workflows/deploy.yml` build, test and deploy.
+- `tests/` and `run_checks.py` automated checks.
+
+## Limitations
+
+- The data are simulated, so results say nothing about real equipment.
+- At the fixed 0.50 threshold the model catches only 16 of the 55 service-needed test rows (recall 0.29). ROC-AUC on the test set is 0.80.
+- The monitoring comparison uses a controlled synthetic shift, not live data. No valid current labels exist, so current performance cannot be estimated.
+- The AWS lab is temporary. After teardown the public URL is offline and the recorded video and evidence files are the proof of the deployment.
+
+## Attribution and assistance
+
+Built from the course starter, reference code, tests, deployment files and dataset. I used Claude to help read the assignment, adapt the reference code, set up and debug AWS and GitHub, and draft first versions of the written explanations. I ran all code myself and checked the results against my own outputs.
